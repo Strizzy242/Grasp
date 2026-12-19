@@ -18,17 +18,17 @@
     }
     #hud {
       position: fixed;
-      top: 14px;
-      left: 14px;
-      z-index: 10;
-      background: rgba(12, 0, 0, 0.85);
-      border: 1px solid #8a0000;
-      padding: 12px 14px;
-      max-width: 300px;
+      top: 16px;
+      left: 16px;
+      z-index: 9999;
+      background: rgba(12, 0, 0, 0.88);
+      border: 2px solid #990000;
+      padding: 14px 16px;
+      max-width: 320px;
     }
     #hud h1 {
       margin: 0 0 6px;
-      font-size: 15px;
+      font-size: 16px;
       color: #ff3b3b;
     }
     #hud p {
@@ -37,13 +37,16 @@
       color: #e0b0b0;
       line-height: 1.35;
     }
-    #audioBtn {
+    .btn {
+      display: block;
+      width: 100%;
       margin-top: 8px;
-      background: #8a0000;
-      color: #fff;
-      border: 1px solid #ff4444;
-      padding: 8px 12px;
+      background: #990000;
+      color: #ffffff;
+      border: 1px solid #ff5555;
+      padding: 10px 12px;
       font-family: monospace;
+      font-size: 14px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -62,12 +65,13 @@
   <div id="hud">
     <h1>GRASP // FACILITY 09</h1>
     <p id="status">STATUS: SURVIVE</p>
-    <p>VR: Tap the VR goggles icon in the bottom-right corner, then swing your arms against the floor and walls to run.</p>
-    <button id="audioBtn">TAP FOR HORROR AUDIO</button>
+    <p>Swing your arms against the floor and walls to run &amp; jump.</p>
+    <button class="btn" id="vrBtn">ENTER VR MODE</button>
+    <button class="btn" id="audioBtn">ENABLE HORROR AUDIO</button>
   </div>
   <div id="bloodFlash"></div>
 
-  <a-scene id="scene" background="color: #050000" fog="type: exponential; color: #090000; density: 0.065">
+  <a-scene id="scene" vr-mode-ui="enabled: true" background="color: #050000" fog="type: exponential; color: #090000; density: 0.065">
     <a-plane rotation="-90 0 0" width="46" height="46" color="#161010"></a-plane>
     <a-plane position="0 4.5 0" rotation="90 0 0" width="46" height="46" color="#0a0404"></a-plane>
 
@@ -96,12 +100,20 @@
     document.getElementById('audioBtn').addEventListener('click', unlockAudio);
     window.addEventListener('touchstart', unlockAudio, { once: true });
 
-    function playGoreSound(freqStart, freqEnd, duration, type = 'sawtooth') {
+    document.getElementById('vrBtn').addEventListener('click', function () {
+      unlockAudio();
+      const sc = document.getElementById('scene');
+      if (sc && sc.enterVR) {
+        sc.enterVR();
+      }
+    });
+
+    function playGoreSound(freqStart, freqEnd, duration, type) {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = type;
+      osc.type = type || 'sawtooth';
       osc.frequency.setValueAtTime(freqStart, now);
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
       gain.gain.setValueAtTime(0.28, now);
@@ -143,14 +155,13 @@
 
     const monster = document.createElement('a-entity');
     monster.setAttribute('position', '0 0 -15');
-    monster.innerHTML = `
-      <a-cylinder position="0 1.35 0" radius="0.34" height="2.5" color="#080808"></a-cylinder>
-      <a-sphere position="0 2.75 0" radius="0.32" color="#0a0a0a"></a-sphere>
-      <a-sphere position="-0.11 2.8 0.27" radius="0.06" color="#ffffff" material="emissive: #ffffff; emissiveIntensity: 2"></a-sphere>
-      <a-sphere position="0.11 2.8 0.27" radius="0.06" color="#ffffff" material="emissive: #ffffff; emissiveIntensity: 2"></a-sphere>
-      <a-box position="-0.48 1.5 0.25" rotation="25 0 10" width="0.14" height="1.9" depth="0.14" color="#1a0404"></a-box>
-      <a-box position="0.48 1.5 0.25" rotation="25 0 -10" width="0.14" height="1.9" depth="0.14" color="#1a0404"></a-box>
-    `;
+    monster.innerHTML =
+      '<a-cylinder position="0 1.35 0" radius="0.34" height="2.5" color="#080808"></a-cylinder>' +
+      '<a-sphere position="0 2.75 0" radius="0.32" color="#0a0a0a"></a-sphere>' +
+      '<a-sphere position="-0.11 2.8 0.27" radius="0.06" color="#ffffff" material="emissive: #ffffff; emissiveIntensity: 2"></a-sphere>' +
+      '<a-sphere position="0.11 2.8 0.27" radius="0.06" color="#ffffff" material="emissive: #ffffff; emissiveIntensity: 2"></a-sphere>' +
+      '<a-box position="-0.48 1.5 0.25" rotation="25 0 10" width="0.14" height="1.9" depth="0.14" color="#1a0404"></a-box>' +
+      '<a-box position="0.48 1.5 0.25" rotation="25 0 -10" width="0.14" height="1.9" depth="0.14" color="#1a0404"></a-box>';
     scene.appendChild(monster);
 
     const activeGore = [];
@@ -159,7 +170,7 @@
         const blob = document.createElement('a-sphere');
         blob.setAttribute('radius', 0.05 + Math.random() * 0.11);
         blob.setAttribute('color', Math.random() > 0.3 ? '#b30000' : '#520000');
-        blob.setAttribute('position', `${origin.x} ${origin.y} ${origin.z}`);
+        blob.setAttribute('position', origin.x + ' ' + origin.y + ' ' + origin.z);
         scene.appendChild(blob);
         activeGore.push({
           el: blob,
@@ -195,7 +206,7 @@
       rightHand.object3D.getWorldPosition(rPos);
 
       if (hasPrev) {
-        [{ cur: lPos, prev: prevL }, { cur: rPos, prev: prevR }].forEach((h) => {
+        [{ cur: lPos, prev: prevL }, { cur: rPos, prev: prevR }].forEach(function (h) {
           const nearFloor = h.cur.y <= 0.45;
           const nearOuterWall = Math.abs(h.cur.x) >= 22.1 || Math.abs(h.cur.z) >= 22.1;
           if ((nearFloor || nearOuterWall) && h.cur.lengthSq() > 0.0001) {
@@ -263,26 +274,24 @@
       const dist = dir.length();
 
       beatTimer -= dt;
-      if (beatTimer <= 0 && dist < 18) {
-        playGoreSound(75, 35, 0.18, 'sine');
-        beatTimer = Math.max(0.28, dist * 0.06);
-      }
-
-      if (dist > 0.1) {
-        dir.normalize();
-        const speed = dist < 14 ? 3.5 : 2.0;
-        mPos.addScaledVector(dir, speed * dt);
-        monster.object3D.lookAt(pPos.x, mPos.y, pPos.z);
-      }
-
-      if (dist < 1.35) {
 Use code with caution.
+if (beatTimer <= 0 && dist < 18) {
+playGoreSound(75, 35, 0.18, 'sine');
+beatTimer = Math.max(0.28, dist * 0.06);
+}
+if (dist > 0.1) {
+dir.normalize();
+const speed = dist < 14 ? 3.5 : 2.0;
+mPos.addScaledVector(dir, speed * dt);
+monster.object3D.lookAt(pPos.x, mPos.y, pPos.z);
+}
+if (dist < 1.35) {
 cooldown = 2.6;
 document.getElementById('status').textContent = 'STATUS: CAUGHT // RESPAWNING...';
 document.getElementById('bloodFlash').style.opacity = '1';
 playGoreSound(420, 40, 0.85, 'sawtooth');
 spawnGore({ x: pPos.x, y: 1.3, z: pPos.z }, 36, 5.5);
-setTimeout(() => {
+setTimeout(function () {
 pPos.set(0, 0, 12);
 mPos.set(0, 0, -16);
 document.getElementById('bloodFlash').style.opacity = '0';
